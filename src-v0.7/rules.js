@@ -49,7 +49,7 @@ const mend = (h, n, by) => { const g = Math.min(h.max - h.hp, n); h.hp += g; if 
 export function hurt(w, e, n, by, src = 'skill') {
   if (e.hp <= 0 || e.dead || n <= 0 || e.inv > 0) return; const b = e.kind === 'tower' || e.kind === 'home', hero = by?.kind === 'hero', S = hero ? by.S : ZERO;
   if (hero && has(by, 'grit')) n *= 1 + 0.45 * clamp((1 - by.hp / by.max - 0.2) / 0.6, 0, 1);
-  if (b) { if (!open(w, e)) return; if (later(w)) n *= R.sunsetHurt; if (hero) { n *= 0.75 * (1 + S.build); by.built += Math.min(n, e.hp); } }
+  if (b) { if (!open(w, e)) return; if (e.kind === 'tower' && w.t < R.fort.t) n *= R.fort.k; if (later(w)) n *= R.sunsetHurt; if (hero) { n *= 0.75 * (1 + S.build); by.built += Math.min(n, e.hp); } }
   if (e.kind === 'crow' && hero) n *= 1 + S.mob;
   if (e.kind === 'hero') { if (e.lessT > 0) n *= 1 - e.less; n *= 1 - e.S.less; if (has(e, 'grit')) n *= 1 - 0.28 * clamp((1 - e.hp / e.max - 0.2) / 0.6, 0, 1); if (has(e, 'cover') && e.safe > 6) { e.guard = e.max * 0.2; e.guardT = 5; } if (e.guardT > 0) { const g = Math.min(e.guard, n); e.guard -= g; n -= g; } e.safe = 0; if (hero) { e.from[by.i] = w.t; by.dealt += Math.min(n, e.hp); } }
   if (hero && S.life && !b) mend(by, Math.min(n, e.hp) * S.life * (e.kind === 'crow' ? 0.5 : 1));
@@ -69,7 +69,7 @@ export function hurt(w, e, n, by, src = 'skill') {
 }
 const daze = (e, s, from) => { if (e.kind !== 'hero' && e.kind !== 'crow') return; if (e.kind === 'hero') { if (e.inv > 0) return; e.stun = Math.max(e.stun, s.stun || 0); e.slow = Math.max(e.slow, s.slow || 0); if (s.stun) e.dash = null; }
   if ((s.push || s.pull) && from && !e.big) { const d = dist(e, from) || 1, m = s.push || -Math.max(0, Math.min(s.pull, d - 1.5)); e.x += (e.x - from.x) / d * m; e.z += (e.z - from.z) / d * m; settle(e); } };
-function settle(e) { e.x = clamp(e.x, -R.halfX, R.halfX); const s = Math.max(0, Math.abs(e.x) - 46) * 0.7; e.z = clamp(e.z, -(R.halfZ - s), R.halfZ - s); }
+function settle(e) { e.x = clamp(e.x, -R.halfX, R.halfX); const s = Math.max(0, Math.abs(e.x) - (R.halfX - 7)) * 0.7; e.z = clamp(e.z, -(R.halfZ - s), R.halfZ - s); }
 
 // ---------- 기술 ----------
 export const placed = (s) => s.type === 'spot' || s.type === 'rain' || (s.type === 'camp' && s.reach); // 겨눈 자리에 놓는 기술
