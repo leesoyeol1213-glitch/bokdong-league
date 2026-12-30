@@ -10,6 +10,7 @@ export const R = {
   waveFirst: 12, waveEvery: 18, wave: 4,
   crow: { hp: 235, atk: 16, rate: 1, range: 1.8, speed: 4.2, r: 0.5, xp: 26 }, big: { hp: 1.5, atk: 1.1 }, // big: 허수아비 대장이 부르는 덩치
   tower: { hp: 2300, atk: 100, rate: 1.1, range: 8, r: 1.6, heat: 0.35 }, // heat: 같은 상대를 연달아 때릴수록 세진다
+  heavy: 0.008, // 탱커의 평타에는 제 최대 체력의 0.8%가 더해진다. 건물에는 빼고(체력 아이템을 사도 딜이 는다)
   fort: { t: 240, k: 0.4 }, // 장승 방패: 처음 4분은 장승이 덜 다친다(허수아비를 잡을 시간)
   home: { hp: 3000, r: 3.2 },
   duo: { t: 3, r: 11, more: 1.3 }, // 합동 필살기: 친구가 쓴 지 몇 초 안에, 가까이서 이어 쓰면 세진다
@@ -63,18 +64,18 @@ export const AUGS = {
   rich: { tier: 'p', name: '황금 보따리', text: '바로 1,800냥을 받아요', gold: 1800 },
 };
 export const REC = { tank: ['lid', 'honey', 'cushion', 'shoes', 'clock'], fighter: ['glove', 'lid', 'straw', 'awl', 'honey'], assassin: ['glove', 'candy', 'awl', 'straw', 'goblin'], ranger: ['fan', 'glove', 'straw', 'awl', 'mallet'], mage: ['candy', 'clock', 'goblin', 'honey', 'shoes'], helper: ['wrap', 'clock', 'honey', 'lid', 'shoes'] }; // 역할마다 권하는 순서
-export const ROLES = { tank: { name: '탱커', text: '앞에서 버티고 길을 열어요' }, fighter: { name: '딜러', text: '붙어서 오래 싸워요' }, assassin: { name: '암살자', text: '파고들어 한 명을 노려요' }, ranger: { name: '원딜', text: '멀리서 계속 때려요' }, mage: { name: '마법사', text: '한꺼번에 크게 터뜨려요' }, helper: { name: '도우미', text: '친구를 살리고 지켜요' } };
+export const ROLES = { tank: { name: '탱커', text: '앞에서 버텨요. 체력이 높을수록 평타도 세요' }, fighter: { name: '딜러', text: '붙어서 오래 싸워요' }, assassin: { name: '암살자', text: '파고들어 한 명을 노려요' }, ranger: { name: '원딜', text: '멀리서 계속 때려요' }, mage: { name: '마법사', text: '한꺼번에 크게 터뜨려요' }, helper: { name: '도우미', text: '친구를 살리고 지켜요' } };
 // 기본 공격은 자동. 기술 둘(a, b)과 필살기 u. pow는 피해량, heal은 회복량. text는 고르는 화면의 설명
 // extra: 친구가 아닌 조연. 고를 수는 있지만 컴퓨터 자리는 친구들이 먼저 채운다
 export const HEROES = {
-  js: { name: '정석사', hit: '등산화 콕', role: 'tank', hp: 1450, atk: 45, rate: 0.95, range: 2.3, speed: 5.7,
-    a: { name: '배낭 휘두르기', text: '둘레를 때리고 밀어내요', type: 'burst', cd: 6.5, pow: 145, r: 3.2, wait: 0.2, push: 3 }, b: { name: '텐트 치기', text: '겨눈 자리에 쳐요. 안에 있으면 덜 아파요', type: 'camp', cd: 14, r: 3.8, t: 4, reach: 5, less: 0.35 }, c: { name: '등산 스틱', text: '앞으로 성큼 찌르고 들어가요', type: 'dash', cd: 9, pow: 100, reach: 5.5, slow: 1 }, u: { name: '산사태 주의', text: '넓게 멈춰 세워요', type: 'burst', cd: 58, pow: 205, r: 5.5, wait: 0.6, stun: 1, slow: 2 } },
-  tk: { name: '거북긔', hit: '블록 콩', role: 'tank', hp: 1510, atk: 42, rate: 0.9, range: 2.3, speed: 5.4,
-    a: { name: '차곡차곡 블록', text: '빈틈없이 쌓은 탑이 떨어져 멈춰요', type: 'spot', cd: 7, pow: 125, r: 2.3, wait: 0.55, reach: 7, stun: 0.6, look: 'block' }, b: { name: '미리 챙긴 등딱지', text: '이럴 줄 알고! 지친 우리 편을 막아 줘요', type: 'guard', cd: 11, shield: 160, t: 3, reach: 7 }, c: { name: '블록 굴리기', text: '굴러가며 모두 느리게 해요', type: 'shot', cd: 8.5, pow: 105, reach: 8.5, w: 0.95, v: 13, pierce: true, slow: 1.3, look: 'block' }, u: { name: '다 계획이 있지', text: '상대는 느려지고 우리 편은 빨라져요', type: 'burst', cd: 55, pow: 170, r: 6, wait: 0.4, slow: 2.6, cheer: 0.35, cheerT: 4 } },
-  og: { name: '옹기', hit: '뚜껑 딱', role: 'tank', hp: 1520, atk: 42, rate: 0.9, range: 2.3, speed: 5.5, extra: true,
-    a: { name: '새끼줄 던지기', text: '맞은 상대를 끌어와요', type: 'shot', cd: 9, pow: 120, reach: 9.5, w: 0.75, v: 19, pull: 5.5, stun: 0.3 }, b: { name: '독 안에 쏙', text: '잠깐 아주 단단해져요', type: 'shell', cd: 13, t: 2.6, less: 0.5, heal: 90 }, c: { name: '동치미 국물', text: '겨눈 자리가 미끌미끌 느려져요', type: 'rain', cd: 10, pow: 36, r: 2.7, reach: 7, t: 2.5, slow: 0.6 }, u: { name: '장독 구르기', text: '굴러가며 부딪힌 상대를 멈춰요', type: 'boost', cd: 55, pow: 195, t: 3.2, fast: 0.6, r: 2, stun: 0.8 } },
-  bokdong: { name: '임복동', hit: '장갑 펀치', role: 'fighter', hp: 1170, atk: 50, rate: 1.05, range: 2.4, speed: 6.1,
-    a: { name: '사과 던지기', text: '곧게 날아가 맞혀요', type: 'shot', cd: 5.5, pow: 160, reach: 9.5, w: 0.7, v: 20 }, b: { name: '헬멧 박치기', text: '달려들어 잠깐 멈춰요', type: 'dash', cd: 9, pow: 125, reach: 6.5, stun: 0.35 }, c: { name: '사과 상자', text: '겨눈 자리에 쏟아져 느려져요', type: 'spot', cd: 9, pow: 130, r: 2.5, wait: 0.5, reach: 7.5, slow: 1.2 }, u: { name: '사과 부스터', text: '사과 힘으로 달리며 모두 쳐요', type: 'boost', cd: 50, pow: 230, t: 3.4, fast: 0.6, r: 2 } },
+  js: { name: '정석사', hit: '등산화 콕', role: 'tank', hp: 1340, atk: 45, rate: 0.95, range: 2.3, speed: 5.7,
+    a: { name: '배낭 휘두르기', text: '둘레를 때리고 밀어내요', type: 'burst', cd: 6.5, pow: 165, r: 3.2, wait: 0.2, push: 3 }, b: { name: '텐트 치기', text: '겨눈 자리에 쳐요. 안에 있으면 덜 아파요', type: 'camp', cd: 14, r: 3.8, t: 4, reach: 5, less: 0.35 }, c: { name: '등산 스틱', text: '앞으로 성큼 찌르고 들어가요', type: 'dash', cd: 9, pow: 118, reach: 5.5, slow: 1 }, u: { name: '산사태 주의', text: '넓게 멈춰 세워요', type: 'burst', cd: 58, pow: 225, r: 5.5, wait: 0.6, stun: 1, slow: 2 } },
+  tk: { name: '거북긔', hit: '블록 콩', role: 'tank', hp: 1370, atk: 42, rate: 0.9, range: 2.3, speed: 5.4,
+    a: { name: '차곡차곡 블록', text: '빈틈없이 쌓은 탑이 떨어져 멈춰요', type: 'spot', cd: 7, pow: 142, r: 2.3, wait: 0.55, reach: 7, stun: 0.6, look: 'block' }, b: { name: '미리 챙긴 등딱지', text: '이럴 줄 알고! 지친 우리 편을 막아 줘요', type: 'guard', cd: 11, shield: 160, t: 3, reach: 7 }, c: { name: '블록 굴리기', text: '굴러가며 모두 느리게 해요', type: 'shot', cd: 8.5, pow: 120, reach: 8.5, w: 0.95, v: 13, pierce: true, slow: 1.3, look: 'block' }, u: { name: '다 계획이 있지', text: '상대는 느려지고 우리 편은 빨라져요', type: 'burst', cd: 55, pow: 190, r: 6, wait: 0.4, slow: 2.6, cheer: 0.35, cheerT: 4 } },
+  og: { name: '옹기', hit: '뚜껑 딱', role: 'tank', hp: 1310, atk: 42, rate: 0.9, range: 2.3, speed: 5.5, extra: true,
+    a: { name: '새끼줄 던지기', text: '맞은 상대를 끌어와요', type: 'shot', cd: 9, pow: 130, reach: 9.5, w: 0.75, v: 19, pull: 5.5, stun: 0.3 }, b: { name: '독 안에 쏙', text: '잠깐 아주 단단해져요', type: 'shell', cd: 13, t: 2.6, less: 0.5, heal: 90 }, c: { name: '동치미 국물', text: '겨눈 자리가 미끌미끌 느려져요', type: 'rain', cd: 10, pow: 42, r: 2.7, reach: 7, t: 2.5, slow: 0.6 }, u: { name: '장독 구르기', text: '굴러가며 부딪힌 상대를 멈춰요', type: 'boost', cd: 55, pow: 215, t: 3.2, fast: 0.6, r: 2, stun: 0.8 } },
+  bokdong: { name: '임복동', hit: '장갑 펀치', role: 'fighter', hp: 1200, atk: 50, rate: 1.05, range: 2.4, speed: 6.1,
+    a: { name: '사과 던지기', text: '곧게 날아가 맞혀요', type: 'shot', cd: 5.5, pow: 168, reach: 9.5, w: 0.7, v: 20 }, b: { name: '헬멧 박치기', text: '달려들어 잠깐 멈춰요', type: 'dash', cd: 9, pow: 125, reach: 6.5, stun: 0.35 }, c: { name: '사과 상자', text: '겨눈 자리에 쏟아져 느려져요', type: 'spot', cd: 9, pow: 130, r: 2.5, wait: 0.5, reach: 7.5, slow: 1.2 }, u: { name: '사과 부스터', text: '사과 힘으로 달리며 모두 쳐요', type: 'boost', cd: 50, pow: 230, t: 3.4, fast: 0.6, r: 2 } },
   mc: { name: '마충구', hit: '서류철 탁', role: 'fighter', hp: 1120, atk: 47, rate: 1.2, range: 2.4, speed: 6.3,
     a: { name: '서류 날리기', text: '종이 세 장이 부채꼴로 날아가요', type: 'shot', cd: 5.5, pow: 85, reach: 7, w: 0.6, v: 17, n: 3, fan: 0.24 }, b: { name: '전력 질주', text: '앞으로 달려 나가요', type: 'dash', cd: 7.5, pow: 90, reach: 6.5 }, c: { name: '가방 던지기', text: '맞은 상대를 잠깐 멈춰요', type: 'shot', cd: 10, pow: 110, reach: 8, w: 0.75, v: 17, stun: 0.6 }, u: { name: '오늘도 달린다', text: '훨씬 빨리 때리고 덜 아파요', type: 'rage', cd: 52, t: 5.5, quick: 0.6, less: 0.22, fast: 0.2 } },
   km: { name: '킴리', hit: '죽도 치기', role: 'assassin', hp: 1060, atk: 56, rate: 1.1, range: 2.3, speed: 6.5,

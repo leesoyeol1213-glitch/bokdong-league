@@ -19,7 +19,7 @@ export const has = (h, a) => h.augs.includes(a);
 function stat(h) { // 아이템과 증강을 더해 둔다. 바뀔 때만 부른다
   const S = { ...ZERO }, add = (st, k) => { for (const q in st) S[q] += st[q] * k; }; for (const it of h.items) add(ITEMS[it.id].st, STAR[it.n]); for (const a of h.augs) if (AUGS[a].st) add(AUGS[a].st, 1);
   if (h.snow) add({ hp: 0.025, atk: 0.035, pow: 0.035 }, h.snow); S.cd = Math.min(0.45, S.cd); S.less = Math.min(0.45, S.less); h.S = S; const m = h.D.hp * (1 + R.grow * (h.lv - 1)) * (1 + S.hp); if (!h.dead) h.hp = Math.max(1, h.hp + m - h.max); h.max = m; }
-export const power = (h) => (1 + R.grow * (h.lv - 1)) * (1 + h.S.pow), attack = (h) => h.D.atk * (1 + R.grow * (h.lv - 1)) * (1 + h.S.atk), rateOf = (h) => h.D.rate * (1 + h.S.rate) * (h.rage > 0 ? 1 + h.D.u.quick : 1), reachOf = (h) => h.D.range + h.S.range;
+export const power = (h) => (1 + R.grow * (h.lv - 1)) * (1 + h.S.pow), attack = (h, build) => (h.D.atk * (1 + R.grow * (h.lv - 1)) + (h.D.role === 'tank' && !build ? h.max * R.heavy : 0)) * (1 + h.S.atk), rateOf = (h) => h.D.rate * (1 + h.S.rate) * (h.rage > 0 ? 1 + h.D.u.quick : 1), reachOf = (h) => h.D.range + h.S.range;
 export const speedOf = (h) => h.D.speed * (1 + h.S.speed + (has(h, 'feet') && h.safe > 3 ? 0.18 : 0)) * (h.slow > 0 ? 0.62 : 1) * (1 + (h.fast > 0 ? h.fastK : 0)) * (h.boost > 0 ? 1 + h.D.u.fast : 1);
 export const atShop = (h) => h.dead > 0 || Math.hypot(h.x - side(h.team) * R.homeX, h.z) < R.homeR;
 export const starsOf = (h, id) => h.items.find((q) => q.id === id)?.n || 0, costOf = (h, id) => { const n = starsOf(h, id); return n >= 3 || (!n && h.items.length >= SLOTS) ? Infinity : COST[n]; }; // 살 수 없으면 Infinity
@@ -98,7 +98,7 @@ export const thick = (q) => (q.kind === 'tower' ? R.tower.r : q.kind === 'home' 
 // 평타. want가 없으면(컴퓨터 선수) 가까운 상대를 저절로 때리고, false면 쉬고, 번호면 그 상대만 때린다
 function strike(w, by, dt, list, want) {
   by.hit = Math.max(0, by.hit - dt); if (by.hit > 0 || by.stun > 0 || by.dash || want === false) return; const reach = reachOf(by); let best = null, bd = 1e9; for (const q of list) { if ((q.kind === 'hero' && !q.seen) || (want !== undefined && q.n !== want)) continue; const g = dist(q, by) - thick(q), d = g - (q.kind === 'hero' ? 1.5 : 0); if (g <= reach && d < bd) { bd = d; best = q; } }
-  if (!best) return; by.hit = 1 / rateOf(by); by.loud = 1; const was = by.dealt; let n = attack(by); if (by.hide > 0) { n += by.D.b.sneak * power(by); by.hide = 0; } by.aim = Math.atan2(best.z - by.z, best.x - by.x); w.events.push({ type: 'basic', i: by.i, x: best.x, z: best.z, n: best.n, far: by.D.range > 4 }); hurt(w, best, n, by, 'basic');
+  if (!best) return; by.hit = 1 / rateOf(by); by.loud = 1; const was = by.dealt; let n = attack(by, best.kind === 'tower' || best.kind === 'home'); if (by.hide > 0) { n += by.D.b.sneak * power(by); by.hide = 0; } by.aim = Math.atan2(best.z - by.z, best.x - by.x); w.events.push({ type: 'basic', i: by.i, x: best.x, z: best.z, n: best.n, far: by.D.range > 4 }); hurt(w, best, n, by, 'basic');
   if (has(by, 'spark') && ++by.blows % 3 === 0) { const L = foes(w, by.team).filter((e) => dist(e, best) < 6 && (e.kind !== 'hero' || e.seen)).sort((a, b) => (a.kind === 'hero' ? 0 : 1) - (b.kind === 'hero' ? 0 : 1) || dist(a, best) - dist(b, best)).slice(0, 3); for (const e of L) { w.events.push({ type: 'bolt', x: best.x, z: best.z, tx: e.x, tz: e.z }); hurt(w, e, n * 0.45 + 32 * power(by), by, 'aug'); } }
   by.basic = (by.basic || 0) + by.dealt - was;
 }
