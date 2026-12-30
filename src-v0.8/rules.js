@@ -16,7 +16,7 @@ export function createMatch({ ids, seed = 1 }) {
 
 // ---------- 능력치, 아이템, 증강 ----------
 export const has = (h, a) => h.augs.includes(a);
-function stat(h) { // 아이템과 증강을 더해 둔다. 바뀔 때만 부른다
+export function stat(h) { // 아이템과 증강을 더해 둔다. 바뀔 때만 부른다
   const S = { ...ZERO }, add = (st, k) => { for (const q in st) S[q] += st[q] * k; }; for (const it of h.items) add(ITEMS[it.id].st, STAR[it.n]); for (const a of h.augs) if (AUGS[a].st) add(AUGS[a].st, 1);
   if (h.snow) add({ hp: 0.025, atk: 0.035, pow: 0.035 }, h.snow); S.cd = Math.min(0.45, S.cd); S.less = Math.min(0.45, S.less); h.S = S; const m = h.D.hp * (1 + R.grow * (h.lv - 1)) * (1 + S.hp); if (!h.dead) h.hp = Math.max(1, h.hp + m - h.max); h.max = m; }
 export const power = (h) => (1 + R.grow * (h.lv - 1)) * (1 + h.S.pow), attack = (h, build) => (h.D.atk * (1 + R.grow * (h.lv - 1)) + (h.D.role === 'tank' && !build ? h.max * R.heavy : 0)) * (1 + h.S.atk), rateOf = (h) => h.D.rate * (1 + h.S.rate) * (h.rage > 0 ? 1 + h.D.u.quick : 1), reachOf = (h) => h.D.range + h.S.range;

@@ -64,7 +64,8 @@ export const AUGS = {
   rich: { tier: 'p', name: '황금 보따리', text: '바로 1,800냥을 받아요', gold: 1800 },
 };
 export const REC = { tank: ['lid', 'honey', 'cushion', 'shoes', 'clock'], fighter: ['glove', 'lid', 'straw', 'awl', 'honey'], assassin: ['glove', 'candy', 'awl', 'straw', 'goblin'], ranger: ['fan', 'glove', 'straw', 'awl', 'mallet'], mage: ['candy', 'clock', 'goblin', 'honey', 'shoes'], helper: ['wrap', 'clock', 'honey', 'lid', 'shoes'] }; // 역할마다 권하는 순서
-export const ROLES = { tank: { name: '탱커', text: '앞에서 버텨요. 체력이 높을수록 평타도 세요' }, fighter: { name: '딜러', text: '붙어서 오래 싸워요' }, assassin: { name: '암살자', text: '파고들어 한 명을 노려요' }, ranger: { name: '원딜', text: '멀리서 계속 때려요' }, mage: { name: '마법사', text: '한꺼번에 크게 터뜨려요' }, helper: { name: '도우미', text: '친구를 살리고 지켜요' } };
+// p: 그 역할이 늘 지니는 패시브
+export const ROLES = { tank: { name: '탱커', text: '앞에서 버티고 길을 열어요', p: { name: '든든한 주먹', text: '체력이 높을수록 평타가 세져요' } }, fighter: { name: '딜러', text: '붙어서 오래 싸워요' }, assassin: { name: '암살자', text: '파고들어 한 명을 노려요' }, ranger: { name: '원딜', text: '멀리서 계속 때려요' }, mage: { name: '마법사', text: '한꺼번에 크게 터뜨려요' }, helper: { name: '도우미', text: '친구를 살리고 지켜요' } };
 // 기본 공격은 자동. 기술 둘(a, b)과 필살기 u. pow는 피해량, heal은 회복량. text는 고르는 화면의 설명
 // extra: 친구가 아닌 조연. 고를 수는 있지만 컴퓨터 자리는 친구들이 먼저 채운다
 export const HEROES = {
