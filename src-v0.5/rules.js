@@ -35,7 +35,7 @@ function gain(w, h, xp) { if (h.lv >= MAXLV) return; let a = 0; for (const q of 
 // ---------- 누가 누구를 ----------
 export const goalOf = (w, team) => w.builds.filter((b) => b.team === team && b.hp > 0).sort((a, b) => a.order - b.order)[0]; // 바깥 장승 → 안쪽 장승 → 창고 순서로만 칠 수 있다
 export const open = (w, b) => goalOf(w, b.team) === b;
-const foes = (w, team) => { const L = []; for (const h of w.heroes) if (h.team !== team && !h.dead) L.push(h); for (const q of w.crows) if (q.team !== team && q.hp > 0) L.push(q); return L; };
+export const foes = (w, team) => { const L = []; for (const h of w.heroes) if (h.team !== team && !h.dead) L.push(h); for (const q of w.crows) if (q.team !== team && q.hp > 0) L.push(q); return L; };
 function look(w) { // 상대 편 눈에 보이는지. 멀면 안 보이고, 수풀이나 숨기 기술은 가까이 와야 보인다
   for (const h of w.heroes) { h.seen = false; if (h.dead) continue; let near = 1e9; for (const q of w.heroes) if (q.team !== h.team && !q.dead) near = Math.min(near, dist(q, h));
     const k = R.bush.findIndex(([x, z]) => Math.hypot(h.x - x, h.z - z) < R.bushR); h.bush = k >= 0;
@@ -95,14 +95,15 @@ export function cast(w, h, k, tx, tz, echo = false) { // k: 'a' | 'b' | 'c' 기�
   h.cd[k] = s.cd * (1 - h.S.cd) * (k === 'u' ? 1 - h.S.ucd : 1); if (has(h, 'hop')) { h.fast = 1.4; h.fastK = 0.35; } if (k !== 'u' && echoes(s) && has(h, 'echo') && ++h.casts % 2 === 0) h.echo = { k, at: w.t + 0.35, x: tx - h.x, z: tz - h.z }; return true;
 }
 export const thick = (q) => (q.kind === 'tower' ? R.tower.r : q.kind === 'home' ? R.home.r : 0.4);
-function strike(w, by, dt, list) { // 가장 가까운 상대를 자동으로 때린다. 상대 선수를 조금 먼저 고른다
-  by.hit = Math.max(0, by.hit - dt); if (by.hit > 0 || by.stun > 0 || by.dash) return; const reach = reachOf(by); let best = null, bd = 1e9; for (const q of list) { if (q.kind === 'hero' && !q.seen) continue; const g = dist(q, by) - thick(q), d = g - (q.kind === 'hero' ? 1.5 : 0); if (g <= reach && d < bd) { bd = d; best = q; } }
-  if (!best) return; by.hit = 1 / rateOf(by); by.loud = 1; const was = by.dealt; let n = attack(by); if (by.hide > 0) { n += by.D.b.sneak * power(by); by.hide = 0; } by.aim = Math.atan2(best.z - by.z, best.x - by.x); w.events.push({ type: 'basic', i: by.i, x: best.x, z: best.z, far: by.D.range > 4 }); hurt(w, best, n, by, 'basic');
+// 평타. want가 없으면(컴퓨터 선수) 가까운 상대를 저절로 때리고, false면 쉬고, 번호면 그 상대만 때린다
+function strike(w, by, dt, list, want) {
+  by.hit = Math.max(0, by.hit - dt); if (by.hit > 0 || by.stun > 0 || by.dash || want === false) return; const reach = reachOf(by); let best = null, bd = 1e9; for (const q of list) { if ((q.kind === 'hero' && !q.seen) || (want !== undefined && q.n !== want)) continue; const g = dist(q, by) - thick(q), d = g - (q.kind === 'hero' ? 1.5 : 0); if (g <= reach && d < bd) { bd = d; best = q; } }
+  if (!best) return; by.hit = 1 / rateOf(by); by.loud = 1; const was = by.dealt; let n = attack(by); if (by.hide > 0) { n += by.D.b.sneak * power(by); by.hide = 0; } by.aim = Math.atan2(best.z - by.z, best.x - by.x); w.events.push({ type: 'basic', i: by.i, x: best.x, z: best.z, n: best.n, far: by.D.range > 4 }); hurt(w, best, n, by, 'basic');
   if (has(by, 'spark') && ++by.blows % 3 === 0) { const L = foes(w, by.team).filter((e) => dist(e, best) < 6 && (e.kind !== 'hero' || e.seen)).sort((a, b) => (a.kind === 'hero' ? 0 : 1) - (b.kind === 'hero' ? 0 : 1) || dist(a, best) - dist(b, best)).slice(0, 3); for (const e of L) { w.events.push({ type: 'bolt', x: best.x, z: best.z, tx: e.x, tz: e.z }); hurt(w, e, n * 0.45 + 32 * power(by), by, 'aug'); } }
   by.basic = (by.basic || 0) + by.dealt - was;
 }
 
-// inputs[i]: { x, z 이동 방향(-1~1), a, b, c, u: [겨눈 x, z] 또는 없음, buy: 아이템, aug: 증강, roll: 다시 뽑기 }
+// inputs[i]: { x, z 이동 방향(-1~1), a, b, c, u: [겨눈 x, z] 또는 없음, hit: 평타로 때릴 상대 번호(false면 쉬기, 없으면 저절로), buy: 아이템, aug: 증강, roll: 다시 뽑기 }
 export function step(w, inputs, dt = DT) {
   if (w.winner >= 0) return; w.events = []; w.t += dt; look(w);
   w.odd = !w.odd; for (const h of w.odd ? w.heroes : w.heroes.slice().reverse()) { // 먼저 움직이는 쪽이 유리하지 않게 번갈아 처리한다
@@ -117,7 +118,7 @@ export function step(w, inputs, dt = DT) {
     if (has(h, 'orbit')) { h.spin -= dt; if (h.spin <= 0) { h.spin = 0.7; for (const e of foes(w, h.team)) if (dist(e, h) < 3.1) { w.events.push({ type: 'pop', x: e.x, z: e.z, team: h.team }); hurt(w, e, 44 * power(h), h, 'aug'); } } }
     for (const b of w.builds) if (b.hp > 0) { const r = thick(b) * 0.9 + 0.3, d = dist(b, h); if (d < r) { const k = d < 0.01 ? 0 : (r - d) / d; h.x += (h.x - b.x) * k + (d < 0.01 ? r : 0); h.z += (h.z - b.z) * k; const mx = p.x || 0, mz = p.z || 0, l = Math.hypot(mx, mz); if (l > 0.05 && !h.dash && h.stun <= 0) { const nx = (h.x - b.x) / r, nz = (h.z - b.z) / r, into = -(mx * nx + mz * nz) / l; if (into > 0.3) { const t = mz * nx - mx * nz, g = (Math.abs(t) > 0.02 ? Math.sign(t) : h.slot === 2 ? 1 : -1) * into * speedOf(h) * dt * 0.9; h.x -= nz * g; h.z += nx * g; } } } } settle(h); // 건물에 막히면 옆으로 미끄러진다
     for (const f of w.fruits) if (w.t >= f.at && dist(f, h) < R.fruit.r && h.hp < h.max * 0.97) { f.at = w.t + R.fruit.every; mend(h, h.max * R.fruit.heal); w.events.push({ type: 'heal', i: h.i, eat: 1 }); }
-    const goal = goalOf(w, 1 - h.team); strike(w, h, dt, goal ? [...foes(w, h.team), goal] : foes(w, h.team));
+    const goal = goalOf(w, 1 - h.team); strike(w, h, dt, goal ? [...foes(w, h.team), goal] : foes(w, h.team), p.hit);
   }
   for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) { const a = w.heroes[i], b = w.heroes[j]; if (a.dead || b.dead || a.dash || b.dash || a.boost > 0 || b.boost > 0) continue; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d >= R.body) continue; const m = Math.min(R.body - d, 5 * dt) / 2, u = d > 0.01 ? dx / d : side(b.team), v = d > 0.01 ? dz / d : 0; a.x -= u * m; a.z -= v * m; b.x += u * m; b.z += v * m; settle(a); settle(b); } // 서로 겹쳐 서지 않게 살살 밀어낸다
   for (const s of w.shots) { const m = s.s.v * dt; s.x += s.dx * m; s.z += s.dz * m; s.left -= m; for (const e of foes(w, s.by.team)) if (dist(e, s) < s.s.w + (e.kind === 'hero' ? 0.6 + e.S.big * 0.6 : e.big ? 0.9 : 0.5) && !s.seen?.includes(e.n)) { hurt(w, e, s.pow * (e.kind === 'crow' ? 0.8 : 1), s.by); daze(e, s.s, s.s.pull ? s.by : { x: s.x - s.dx * 3, z: s.z - s.dz * 3 }); w.events.push({ type: 'pop', x: s.x, z: s.z, team: s.by.team }); if (s.seen) s.seen.push(e.n); else { s.left = 0; break; } } } w.shots = w.shots.filter((s) => s.left > 0);
