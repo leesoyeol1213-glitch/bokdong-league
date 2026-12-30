@@ -1,0 +1,37 @@
+// 컴퓨터 선수. skill 0~1: 겨누는 정확도와 반응. 보이는 것만 보고 판단한다
+import { R, REC, AUGS, STAR } from './config.js'; import { dist, goalOf, rand, side, thick, atShop, costOf, starsOf, reachOf, power } from './rules.js';
+export const wish = (h) => { const L = REC[h.D.role]; return L.filter((id) => starsOf(h, id) > 0 && costOf(h, id) < 1e9).concat(L.filter((id) => !starsOf(h, id) && costOf(h, id) < 1e9)); }; // 다음에 살 만한 것: 가진 것을 키우고, 칸이 비면 새것
+const LIKE = { tank: ['meal', 'giant', 'cover', 'again', 'gift', 'orbit', 'grit'], fighter: ['meal', 'spicy', 'spark', 'orbit', 'grit', 'giant', 'snow'], assassin: ['spicy', 'pepper', 'hop', 'snow', 'bowl', 'again'], ranger: ['spicy', 'spark', 'scope', 'ice', 'sip', 'snow'], mage: ['pepper', 'deft', 'echo', 'star', 'bowl', 'hop'], helper: ['deft', 'echo', 'cover', 'bowl', 'meal', 'chief'] };
+const front = (w, team) => { const me = side(team); let x = me * 36; for (const q of w.crows) if (q.team === team && me * q.x < me * x) x = q.x; return x; }; // 우리 부대가 가장 나아간 자리
+export function think(w, h, skill = 0.7) {
+  const m = (h.ai ||= { at: 0, next: 0, home: false, brave: 0, side: rand(w) < 0.5 ? -1 : 1, inp: {} }), out = {}, role = h.D.role;
+  if (h.offer && w.t > (m.pick ??= w.t + 0.6 + rand(w))) { m.pick = undefined; const L = h.offer.ids, good = L.filter((a) => LIKE[role].includes(a)); out.aug = good.length && rand(w) < 0.4 + skill * 0.4 ? good[Math.floor(rand(w) * good.length)] : L[Math.floor(rand(w) * L.length)]; }
+  if (atShop(h) && w.t > 2) { const id = wish(h)[0] , fresh = REC[role].filter((q) => !starsOf(h, q)), fill = h.items.length < 3 && (!id || rand(w) < 0.4) ? fresh[Math.floor(rand(w) ** 1.6 * fresh.length)] : id; if (fill && h.gold >= costOf(h, fill)) out.buy = fill; }
+  if (h.dead) { m.home = false; return out; } if (w.t < m.at) return { ...out, x: m.inp.x, z: m.inp.z }; m.at = w.t + 0.1 + (1 - skill) * 0.25 + rand(w) * 0.06; // 박자를 흩뜨린다: 한쪽이 늘 먼저 생각하지 않게
+  const me = side(h.team), hp = h.hp / h.max, reach = reachOf(h), far = h.D.range > 4, foe = 1 - h.team;
+  const alive = (t) => w.heroes.filter((q) => q.team === t && !q.dead), E = alive(foe).filter((q) => q.seen && dist(q, h) < 17), A = alive(h.team), e = E.sort((a, b) => dist(a, h) - 6 * (1 - a.hp / a.max) - dist(b, h) + 6 * (1 - b.hp / b.max))[0], de = e ? dist(e, h) : 99;
+  const sum = (L) => L.filter((q) => dist(q, h) < 13).reduce((a, q) => a + (0.35 + q.hp / q.max) * (1 + q.lv * 0.07 + q.items.reduce((s, it) => s + STAR[it.n], 0) * 0.04), 0), edge = sum(A) - sum(E); if (w.t >= m.next) { m.next = w.t + 1.5 + rand(w) * 2; m.brave = -0.35 - rand(w) * 0.4; if (rand(w) < 0.3) m.side *= -1; }
+  if (hp < 0.26) m.home = true; else if (hp > 0.8) m.home = false; const own = goalOf(w, h.team), goal = goalOf(w, foe), cover = w.crows.some((q) => q.team === h.team && dist(q, goal) < R.tower.range);
+  const fruit = hp < 0.7 && w.fruits.filter((f) => w.t >= f.at - 1 && me * f.x > -8).sort((a, b) => dist(a, h) - dist(b, h))[0]; let tx, tz; const few = A.length < alive(foe).length - (hp > 0.6 ? 1 : 0);
+  if (fruit && dist(fruit, h) < (m.home ? 26 : 13) && !(de < 6 && edge < 0)) { tx = fruit.x; tz = fruit.z; }
+  else if (m.home) { tx = me * (R.homeX + 4); tz = h.z; }
+  else if (e && de < 12 && (edge > m.brave || de < 2.6)) { const want = far ? reach - 0.5 : Math.min(1.6, reach), d = Math.max(0.1, de); tx = e.x + (h.x - e.x) / d * want; tz = e.z + (h.z - e.z) / d * want; if (far && de < 4) { tx = h.x + (h.x - e.x) * 2; tz = h.z + (h.z - e.z) * 2; } } // 싸움: 제 거리를 지키며 붙는다
+  else if (e && de < 9) { tx = h.x + me * 8; tz = h.z + m.side; }
+  else { let x = front(w, h.team) + me * (far ? 3 : 0.6); if (few || me * x > me * own.x + 3) x = few ? own.x + me * 2 : own.x - me * 2; tx = x; tz = m.side * (1.4 + h.slot * 1.3); if (!few && dist({ x, z: 0 }, goal) < 13 && (cover || goal.kind === 'home')) { const d = dist(goal, h) || 1, r = thick(goal) + (far ? reach : 2) - 0.4; tx = goal.x + (h.x - goal.x) / d * r; tz = goal.z + (h.z - goal.z) / d * r; } }
+  if (goal.kind === 'tower' && !cover && !m.home && Math.hypot(tx - goal.x, tz - goal.z) < R.tower.range + 0.8 && !(e && e.hp < 240 && hp > 0.5 && de < 6)) { const d = dist(h, goal) || 1; tx = goal.x + (h.x - goal.x) / d * (R.tower.range + 1.2); tz = goal.z + (h.z - goal.z) / d * (R.tower.range + 1.2); } // 앞에 우리 편이 없으면 장승 밑에 안 들어간다
+  const dx = tx - h.x, dz = tz - h.z, d = Math.hypot(dx, dz); if (d > 0.4) { out.x = dx / d; out.z = dz / d; } else out.x = out.z = 0;
+  const nimble = skill * 1.1 - 0.25; for (const q of w.shots) if (q.by.team !== h.team) { const ax = h.x - q.x, az = h.z - q.z, on = ax * q.dx + az * q.dz, off = ax * q.dz - az * q.dx; if (on > 0 && on < q.left + 1 && Math.abs(off) < q.s.w + 1 && rand(w) < nimble) { const sg = off < 0 ? -1 : 1; out.x = q.dz * sg; out.z = -q.dx * sg; } } // 날아오는 것을 옆으로 피한다
+  for (const z of w.zones) if (z.by.team !== h.team && (z.wait > 0.2 || z.s.type === 'rain') && dist(z, h) < z.s.r + 0.6 && rand(w) < nimble) { const q = dist(z, h) || 1; out.x = (h.x - z.x) / q; out.z = (h.z - z.z) / q; }
+  const miss = (1 - skill) * 9, aim = (q, v, wait = 0) => { const t = wait + (v ? dist(q, h) / v : 0), i = q.ai?.inp || {}; return [q.x + (i.x || 0) * 5.5 * t * skill + (rand(w) - 0.5) * miss, q.z + (i.z || 0) * 5.5 * t * skill + (rand(w) - 0.5) * miss]; }, low = A.filter((q) => dist(q, h) < 7).sort((a, b) => a.hp / a.max - b.hp / b.max)[0], run = m.home, mob = () => w.crows.filter((c) => c.team !== h.team && dist(c, h) < 8);
+  for (const n of ['u', 'a', 'b', 'c']) { const s = h.D[n]; if (h.cd[n] > 0 || (n === 'u' && h.lv < 3) || h.stun > 0) continue;
+    if (s.type === 'shot') { if (e && de < s.reach * 0.9) out[n] = aim(e, s.v); else if (!e && n !== 'u' && !s.pull) { const q = mob()[0]; if (q) out[n] = [q.x, q.z]; } }
+    else if (s.type === 'spot' || s.type === 'rain') { if (e && de < s.reach + 0.5 && edge > -0.8) out[n] = aim(e, 0, s.wait || 0.3); else if (!e && n !== 'u') { const L = mob(); if (L.length > 1) out[n] = [L[0].x, L[0].z]; } }
+    if ((s.type === 'rain' || s.type === 'spot') && s.heal && !out[n] && low && low.hp / low.max < 0.72 && low.safe < 4) out[n] = [low.x, low.z];
+    if (s.type === 'dash') { if (run && de < 6) out[n] = [h.x + me * 8, h.z]; else if (e && s.pow && de < s.reach && de > 1.8 && edge > -0.1) out[n] = aim(e); else if (e && !s.pow && de < 5) out[n] = [h.x + (h.x - e.x), h.z + (h.z - e.z)]; }
+    else if (s.type === 'burst') { if (e && de < s.r * 0.85) out[n] = [e.x, e.z]; else if (n !== 'u' && !e && mob().filter((c) => dist(c, h) < s.r).length > 1) out[n] = [h.x, h.z]; }
+    else if (s.type === 'boost') { if (e && de < 7 && edge > -0.2) out[n] = [e.x, e.z]; } else if (s.type === 'rage') { if (e && de < 3.5) out[n] = [e.x, e.z]; } else if (s.type === 'shell') { if (e && h.safe < 0.5 && hp < 0.8) out[n] = [e.x, e.z]; } else if (s.type === 'hide') { if ((e && de < 11 && de > 3) || (run && h.safe < 1)) out[n] = [h.x, h.z]; }
+    else if (s.type === 'finish') { if (e && de < s.reach && e.hp < s.pow * power(h) * 1.3 + (e.max - e.hp) * s.lost) out[n] = [e.x, e.z]; }
+    else if (s.type === 'heal') { if (low && low.hp / low.max < 0.75) out[n] = [low.x, low.z]; } else if (s.type === 'guard') { if (low && low.safe < 1 && e) out[n] = [low.x, low.z]; } else if (s.type === 'feast') { if (A.some((q) => dist(q, h) < 5 && q.hp / q.max < 0.6) && de < 10) out[n] = [h.x, h.z]; }
+    else if (s.type === 'tempo') { if (de < 10) out[n] = [h.x, h.z]; } else if (s.type === 'camp') { if (de < 5) out[n] = [h.x, h.z]; } }
+  m.inp = out; return out;
+}

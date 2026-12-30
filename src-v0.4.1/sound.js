@@ -1,0 +1,16 @@
+// 소리는 전부 코드로 만든다. 처음 손을 댄 뒤에만 켜진다
+let ctx, out, on = true, last = {}; try { on = localStorage.getItem('bokdong-league-sound') !== '0'; } catch {}
+export const sound = {
+  get on() { return on; }, toggle() { on = !on; try { localStorage.setItem('bokdong-league-sound', on ? '1' : '0'); } catch {} if (out) out.gain.value = on ? 0.5 : 0; return on; },
+  unlock() { try { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); out = ctx.createGain(); out.gain.value = on ? 0.5 : 0; const c = ctx.createDynamicsCompressor(); out.connect(c); c.connect(ctx.destination); } if (ctx.state === 'suspended') ctx.resume(); } catch {} },
+  play(name, vol = 1) { if (!ctx || !on || vol <= 0.02) return; const t = ctx.currentTime; if (t - (last[name] || -1) < 0.045) return; last[name] = t; KIND[name]?.(t, vol); },
+};
+const tone = (t, f0, f1, d, v, type = 'triangle') => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + d); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.02); };
+let noise; const puff = (t, f, d, v, q = 1) => { if (!noise) { noise = ctx.createBuffer(1, ctx.sampleRate * 0.6, ctx.sampleRate); const a = noise.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; } const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(b); b.connect(g); g.connect(out); s.start(t); s.stop(t + d); };
+const tune = (t, notes, gap, v, type) => notes.forEach((n, i) => tone(t + i * gap, 440 * 2 ** (n / 12), 440 * 2 ** (n / 12), gap * 1.7, v, type));
+const KIND = {
+  tap: (t, v) => tone(t, 620, 880, 0.07, 0.2 * v), basic: (t, v) => puff(t, 900, 0.07, 0.22 * v, 0.8), far: (t, v) => tone(t, 900, 420, 0.09, 0.12 * v), hurt: (t, v) => { tone(t, 220, 110, 0.12, 0.3 * v); puff(t, 500, 0.08, 0.2 * v); }, a: (t, v) => { tone(t, 380, 900, 0.14, 0.22 * v); puff(t, 1600, 0.12, 0.12 * v); }, b: (t, v) => tone(t, 520, 1040, 0.18, 0.2 * v, 'sine'),
+  c: (t, v) => { tone(t, 700, 300, 0.16, 0.2 * v); puff(t, 1100, 0.12, 0.14 * v); }, u: (t, v) => { tune(t, [-5, 0, 4, 7], 0.055, 0.22 * v); puff(t, 700, 0.35, 0.25 * v); }, boom: (t, v) => { tone(t, 170, 50, 0.3, 0.4 * v, 'sine'); puff(t, 350, 0.25, 0.35 * v); }, zap: (t, v) => tone(t, 1300, 300, 0.13, 0.12 * v, 'square'), heal: (t, v) => tune(t, [7, 12], 0.07, 0.14 * v, 'sine'), coin: (t, v) => tune(t, [19, 24], 0.05, 0.1 * v, 'sine'), buy: (t, v) => tune(t, [12, 16, 24], 0.06, 0.17 * v, 'sine'), aug: (t, v) => tune(t, [0, 7, 12, 19, 24], 0.07, 0.2 * v),
+  level: (t, v) => tune(t, [0, 4, 7, 12], 0.07, 0.2 * v), out: (t, v) => tune(t, [7, 3, 0, -5], 0.09, 0.18 * v), win1: (t, v) => tune(t, [7, 12, 16], 0.08, 0.22 * v), tower: (t, v) => { tone(t, 130, 40, 0.6, 0.45 * v, 'sine'); puff(t, 260, 0.6, 0.4 * v); }, duo: (t, v) => tune(t, [0, 7, 12, 16, 19, 24], 0.06, 0.24 * v),
+  win: (t, v) => tune(t, [0, 4, 7, 12, 7, 12, 16, 19], 0.13, 0.24 * v), lose: (t, v) => tune(t, [7, 5, 3, 0], 0.2, 0.2 * v),
+};

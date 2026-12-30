@@ -1,0 +1,18 @@
+// 손가락, 자판, 마우스 입력을 한 가지 모양으로 모은다: 이동 방향과 기술(누른 곳)
+const KEYS = { KeyQ: 'a', KeyE: 'b', KeyF: 'c', KeyR: 'u', KeyJ: 'a', KeyK: 'b', KeyL: 'c', Semicolon: 'u' }, MOVE = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+export function createInput(area, hud) {
+  const held = new Set(), press = [], me = { stick: null, hold: null, mouse: null, keyAim: null, live: false }, st = { x: 0, z: 0 }; let base, knob;
+  // press: { k, dir: 끌어서 겨눈 방향(-1~1) 또는 null, at: 마우스 자리 }
+  const fire = (k, extra = {}) => press.push({ k, ...extra });
+  addEventListener('keydown', (e) => { if (!me.live || e.target.matches?.('input')) return; if (MOVE[e.code]) { held.add(e.code); e.preventDefault(); } const k = KEYS[e.code]; if (!k) return; e.preventDefault(); if (e.repeat) return; if (me.mouse && performance.now() - me.mouse.t < 6000) { me.keyAim = { k, code: e.code }; } else fire(k); });
+  addEventListener('keyup', (e) => { held.delete(e.code); if (me.keyAim?.code === e.code) { if (me.live) fire(me.keyAim.k, { at: me.mouse && [me.mouse.u, me.mouse.v] }); me.keyAim = null; } }); // 자판은 누르는 동안 겨누고 떼면 나간다
+  addEventListener('blur', () => { held.clear(); me.keyAim = null; drop(); }); addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') me.mouse = { u: e.clientX / innerWidth, v: e.clientY / innerHeight, t: performance.now() }; });
+  const drop = () => { me.stick = null; st.x = st.z = 0; if (base) base.classList.remove('on'); if (knob) knob.style.transform = ''; };
+  area.addEventListener('pointerdown', (e) => { if (!me.live || e.pointerType === 'mouse' || me.stick || e.target.closest('button,.sheet') || e.clientX > innerWidth * 0.55) return; me.stick = { id: e.pointerId, x: e.clientX, y: e.clientY }; base = hud.querySelector('.stick'); knob = base?.firstElementChild; if (base) { base.classList.add('on'); base.style.left = `${e.clientX}px`; base.style.top = `${e.clientY}px`; } });
+  addEventListener('pointermove', (e) => { const s = me.stick; if (s?.id === e.pointerId) { let dx = e.clientX - s.x, dy = e.clientY - s.y; const l = Math.hypot(dx, dy), m = 46; if (l > m) { dx *= m / l; dy *= m / l; } if (knob) knob.style.transform = `translate(${dx}px,${dy}px)`; const p = l < 9 ? 0 : 1; st.x = l ? dx / Math.min(l, m) * p : 0; st.z = l ? dy / Math.min(l, m) * p : 0; }
+    const h = me.hold; if (h?.id === e.pointerId) { const dx = e.clientX - h.x, dy = e.clientY - h.y, l = Math.hypot(dx, dy); h.dir = l > 16 ? [dx / Math.max(l, 70), dy / Math.max(l, 70)] : null; h.cancel = h.far && l < 16; if (l > 30) h.far = true; } });
+  const end = (e, ok) => { if (me.stick?.id === e.pointerId) drop(); const h = me.hold; if (h?.id === e.pointerId) { me.hold = null; h.el.classList.remove('down'); if (ok && !h.cancel) fire(h.k, { dir: h.dir }); } }; addEventListener('pointerup', (e) => end(e, true)); addEventListener('pointercancel', (e) => end(e, false));
+  hud.addEventListener('pointerdown', (e) => { const el = e.target.closest('[data-k]'); if (!el || !me.live) return; e.preventDefault(); const k = el.dataset.k; if (me.hold) return; me.hold = { id: e.pointerId, k, x: e.clientX, y: e.clientY, dir: null, el }; el.classList.add('down'); });
+  addEventListener('contextmenu', (e) => { if (me.live) e.preventDefault(); });
+  return { press, me, move() { let x = st.x, z = st.z; for (const c of held) { x += MOVE[c][0]; z += MOVE[c][1]; } const l = Math.hypot(x, z); return l > 1 ? [x / l, z / l] : [x, z]; }, start() { me.live = true; press.length = 0; held.clear(); drop(); me.hold = null; }, stop() { me.live = false; press.length = 0; held.clear(); drop(); me.hold = me.keyAim = null; } };
+}

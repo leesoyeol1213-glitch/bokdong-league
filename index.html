@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#a8e4f8">
+<title>리그 오브 복동 v0.4.1</title>
+<meta name="description" content="셋이 한 팀! 돈을 벌고 세져서 상대 창고를 차지하는 3대 3 대결">
+<meta property="og:title" content="리그 오브 복동">
+<meta property="og:description" content="셋이 한 팀! 돈을 벌고 세져서 상대 창고를 차지하세요">
+<meta property="og:url" content="https://leesoyeol1213-glitch.github.io/bokdong-league/">
+<meta property="og:image" content="https://leesoyeol1213-glitch.github.io/bokdong-league/icons/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:type" content="website">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="./src-v0.4.1/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="game"></canvas><canvas id="over"></canvas>
+<div id="hud" hidden></div>
+<div id="menu" class="wait"><div class="box" role="status"><b>리그 오브 복동</b><p id="bootp">선수들 모이는 중…</p><button id="bootr" type="button" hidden>다시 불러오기</button></div></div>
+<script>
+// 게임이 못 켜지면 빈 화면 대신 이유를 알려 준다. 아주 오래된 휴대폰에서도 돌도록 옛 문법만 쓴다
+(function () {
+  var p = document.getElementById('bootp'), r = document.getElementById('bootr'), over = false;
+  function say(m, end) { if (window.__booted || over) return; over = !!end; p.textContent = m; r.hidden = false; }
+  r.onclick = function () { location.reload(); };
+  var gl = null; try { gl = document.createElement('canvas').getContext('webgl2'); } catch (e) { /* 아래에서 안내 */ }
+  if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) say('이 브라우저는 오래돼서 게임을 켤 수 없어요. 아이폰은 iOS 16.4 이상, 안드로이드는 최신 크롬이 필요해요', true);
+  else if (!gl) say('이 브라우저에서는 3D 화면을 켤 수 없어요. 크롬이나 사파리로 열어 주세요', true);
+  else { var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
+  window.addEventListener('error', function () { say('게임을 불러오지 못했어요. 인터넷을 확인하고 다시 해 주세요', false); }, true);
+  setTimeout(function () { say('불러오는 데 오래 걸리고 있어요. 조금 더 기다리거나 다시 불러와 주세요', false); }, 15000);
+})();
+</script>
+<script type="module" src="./src-v0.4.1/main.js"></script>
+</body>
+</html>
